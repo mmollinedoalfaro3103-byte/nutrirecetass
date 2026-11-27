@@ -1145,7 +1145,7 @@ const recetas = [
     "Formar dos panes medianos y colocarlos en una bandeja.",
     "Hornear a 180 °C durante 25 a 30 minutos, hasta que estén cocidos y ligeramente dorados."
   ],
-  imagen: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=700"
+  imagen: "https://commons.wikimedia.org/wiki/Special:FilePath/Pan_de_arroz%2C_Bolivia.jpg"
 },
 {
   id: 36,
@@ -2163,7 +2163,7 @@ const recetas = [
         "1/2 cucharadita de canela",
         "10 g de miel"
     ],
-    imagen: "https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=700"
+    imagen: "https://images.unsplash.com/photo-1710444224000-273d950eb27b?auto=format&fit=crop&w=900&q=85"
 },
 {
     id: 69,
@@ -2208,7 +2208,7 @@ const recetas = [
         "40 ml de leche",
         "5 g de polvo de hornear"
     ],
-    imagen: "https://images.unsplash.com/photo-1608198093002-ad4e005484df?w=700"
+    imagen: "https://commons.wikimedia.org/wiki/Special:FilePath/Cu%C3%B1ap%C3%A9_al_horno.jpg"
 },
 {
     id: 72,
@@ -2282,7 +2282,7 @@ const recetas = [
         "5 ml de aceite de oliva",
         "1 g de orégano seco"
     ],
-    imagen: "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=700"
+    imagen: "https://commons.wikimedia.org/wiki/Special:FilePath/Sonso_de_yuca.jpg"
 },
 {
     id: 77,
@@ -2357,7 +2357,7 @@ const recetas = [
         "20 g de azúcar",
         "Hielo al gusto"
     ],
-    imagen: "https://images.unsplash.com/photo-1513558161293-cdaf765edfd4?w=700"
+    imagen: "https://images.unsplash.com/photo-1775264175004-604006f6c8b0?auto=format&fit=crop&w=900&q=85"
 },
 {
     id: 82,
@@ -2726,7 +2726,7 @@ const recetas = [
         "1/2 cucharadita de canela",
         "5 ml de aceite para el molde"
     ],
-    imagen: "https://images.unsplash.com/photo-1606101273944-845c7e02d7c7?w=700"
+    imagen: "https://images.unsplash.com/photo-1632931057788-645c49bc0db5?auto=format&fit=crop&w=900&q=85"
 },
 {
     id: 105,
