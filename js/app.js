@@ -5,69 +5,46 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    
     // ==========================================
-    // MENÚ RESPONSIVE PARA CELULARES
+    // MENÚ RESPONSIVE
     // ==========================================
 
     const menuToggle = document.getElementById("menuToggle");
     const nav = document.getElementById("nav");
 
-    // Abrir y cerrar el menú
     menuToggle?.addEventListener("click", () => {
-
         const abierto = nav.classList.toggle("nav-open");
 
         menuToggle.textContent = abierto ? "✕" : "☰";
-
-        menuToggle.setAttribute(
-            "aria-expanded",
-            String(abierto)
-        );
-
+        menuToggle.setAttribute("aria-expanded", String(abierto));
         menuToggle.setAttribute(
             "aria-label",
             abierto ? "Cerrar menú" : "Abrir menú"
         );
     });
 
-    // Cerrar el menú al seleccionar una opción
     nav?.querySelectorAll("a").forEach(enlace => {
-
         enlace.addEventListener("click", () => {
-
             nav.classList.remove("nav-open");
-
             menuToggle.textContent = "☰";
-
             menuToggle.setAttribute("aria-expanded", "false");
-
             menuToggle.setAttribute("aria-label", "Abrir menú");
         });
-
     });
 
-    // Cerrar el menú al tocar fuera
     document.addEventListener("click", e => {
-
         if (
             nav &&
             menuToggle &&
             !nav.contains(e.target) &&
             !menuToggle.contains(e.target)
         ) {
-
             nav.classList.remove("nav-open");
-
             menuToggle.textContent = "☰";
-
             menuToggle.setAttribute("aria-expanded", "false");
-
             menuToggle.setAttribute("aria-label", "Abrir menú");
         }
-
     });
-
 
     // ==========================================
     // BASE DE DATOS Y ELEMENTOS
@@ -119,6 +96,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let categoriaNutricional = "Todas";
     let perfilActivo = null;
 
+    // Porciones actualmente seleccionadas
+    let porcionesActuales = 1;
+
     const adaptaciones = {
         General: "Recetas variadas para una alimentación equilibrada.",
         Deportista: "Opciones que pueden acompañar la actividad física.",
@@ -156,6 +136,98 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ==========================================
+    // AJUSTE DE INGREDIENTES SEGÚN PORCIONES
+    // ==========================================
+
+    function convertirCantidad(valor) {
+        const fracciones = {
+            "½": 0.5,
+            "¼": 0.25,
+            "¾": 0.75,
+            "⅓": 1 / 3,
+            "⅔": 2 / 3,
+            "⅛": 0.125,
+            "⅜": 0.375,
+            "⅝": 0.625,
+            "⅞": 0.875
+        };
+
+        if (fracciones[valor] !== undefined) {
+            return fracciones[valor];
+        }
+
+        if (valor.includes(" ")) {
+            const partes = valor.trim().split(/\s+/);
+            const entero = Number(partes[0]);
+            const fraccion = partes[1].split("/");
+
+            return entero + Number(fraccion[0]) / Number(fraccion[1]);
+        }
+
+        if (valor.includes("/")) {
+            const partes = valor.split("/");
+            return Number(partes[0]) / Number(partes[1]);
+        }
+
+        return Number(valor.replace(",", "."));
+    }
+
+    function formatearCantidad(numero) {
+        return Number(numero.toFixed(2))
+            .toString()
+            .replace(".", ",");
+    }
+
+    function ajustarIngrediente(ingrediente, porciones) {
+        const texto = String(ingrediente);
+
+        const coincidencia = texto.match(
+            /^\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞])(?=\s|$)/
+        );
+
+        if (!coincidencia) {
+            return texto;
+        }
+
+        const cantidadOriginal = convertirCantidad(coincidencia[1]);
+
+        if (!Number.isFinite(cantidadOriginal)) {
+            return texto;
+        }
+
+        return texto.replace(
+            coincidencia[1],
+            formatearCantidad(cantidadOriginal * porciones)
+        );
+    }
+
+    function obtenerValorNutricional(valor, porciones) {
+        if (
+            valor === null ||
+            valor === undefined ||
+            valor === "" ||
+            !Number.isFinite(Number(valor))
+        ) {
+            return null;
+        }
+
+        return {
+            persona: Number(valor),
+            total: Number(valor) * porciones
+        };
+    }
+
+    function mostrarValor(valor, decimales = 1) {
+        if (valor === null) {
+            return "No disponible";
+        }
+
+        return Number(valor.toFixed(decimales))
+            .toString()
+            .replace(".", ",");
+    }
+
+    // ==========================================
     // COMPATIBILIDAD ALIMENTARIA
     // ==========================================
 
@@ -179,7 +251,7 @@ document.addEventListener("DOMContentLoaded", () => {
             };
         }
 
-        const contiene = (lista) =>
+        const contiene = lista =>
             lista.some(palabra => ingredientes.includes(palabra));
 
         const carnesYPescados = [
@@ -211,26 +283,21 @@ document.addEventListener("DOMContentLoaded", () => {
             "salsa de soja", "salsa soya"
         ];
 
-        if (preferencia === "Vegetariana") {
-            if (contiene(carnesYPescados)) {
-                return {
-                    compatible: false,
-                    advertencia: "Contiene ingredientes de carne o pescado."
-                };
-            }
+        if (preferencia === "Vegetariana" && contiene(carnesYPescados)) {
+            return {
+                compatible: false,
+                advertencia: "Contiene ingredientes de carne o pescado."
+            };
         }
 
-        if (preferencia === "Vegana") {
-            if (contiene(productosAnimales)) {
-                return {
-                    compatible: false,
-                    advertencia: "Contiene ingredientes de origen animal."
-                };
-            }
+        if (preferencia === "Vegana" && contiene(productosAnimales)) {
+            return {
+                compatible: false,
+                advertencia: "Contiene ingredientes de origen animal."
+            };
         }
 
         if (preferencia === "Sin lactosa") {
-
             const tieneLacteo = contiene(lacteos);
 
             const tieneDeslactosado =
@@ -245,13 +312,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        if (preferencia === "Sin gluten") {
-            if (contiene(gluten)) {
-                return {
-                    compatible: false,
-                    advertencia: "Contiene o podría contener ingredientes con gluten."
-                };
-            }
+        if (preferencia === "Sin gluten" && contiene(gluten)) {
+            return {
+                compatible: false,
+                advertencia: "Contiene o podría contener ingredientes con gluten."
+            };
         }
 
         return {
@@ -279,18 +344,15 @@ document.addEventListener("DOMContentLoaded", () => {
             };
         }
 
-        // OBJETIVO ALIMENTICIO
         if (receta.nutricion === perfil.objetivo) {
             puntuacion += 5;
             razones.push("Coincide con tu objetivo alimenticio.");
         }
 
-        // ACTIVIDAD FÍSICA
         const proteinas = Number(receta.proteinas) || 0;
         const carbohidratos = Number(receta.carbohidratos) || 0;
 
         if (perfil.actividad === "Alta") {
-
             if (proteinas >= 15) puntuacion += 2;
             if (carbohidratos >= 30) puntuacion += 1;
 
@@ -299,7 +361,6 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
         } else if (perfil.actividad === "Moderada") {
-
             if (proteinas >= 8) puntuacion += 1;
 
             razones.push(
@@ -312,7 +373,6 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
 
-        // PREFERENCIA ALIMENTARIA
         const preferencia = evaluarPreferencia(
             receta,
             perfil.preferencia
@@ -321,8 +381,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!preferencia.compatible) {
             return {
                 compatible: false,
-                puntuacion: puntuacion,
-                razones: razones,
+                puntuacion,
+                razones,
                 advertencias: [preferencia.advertencia]
             };
         }
@@ -338,14 +398,12 @@ document.addEventListener("DOMContentLoaded", () => {
             advertencias.push(preferencia.advertencia);
         }
 
-        // CONDICIÓN DE SALUD
         const condicion = perfil.condicion || "Ninguna";
 
         if (
             condicion === "Intolerancia lactosa" ||
             condicion === "Celiaquia"
         ) {
-
             const preferenciaCondicion =
                 condicion === "Intolerancia lactosa"
                     ? "Sin lactosa"
@@ -359,8 +417,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!evaluacionCondicion.compatible) {
                 return {
                     compatible: false,
-                    puntuacion: puntuacion,
-                    razones: razones,
+                    puntuacion,
+                    razones,
                     advertencias: [evaluacionCondicion.advertencia]
                 };
             }
@@ -404,14 +462,12 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
 
-        // EDAD
         if (Number(perfil.edad) < 18) {
             advertencias.push(
                 "En menores de 18 años, las necesidades nutricionales dependen del crecimiento y requieren una valoración específica."
             );
         }
 
-        // PESO Y ALTURA
         if (
             Number(perfil.edad) >= 18 &&
             Number(perfil.peso) > 0 &&
@@ -424,8 +480,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return {
             compatible: true,
-            puntuacion: puntuacion,
-            razones: razones,
+            puntuacion,
+            razones,
             advertencias: [...new Set(advertencias)]
         };
     }
@@ -441,11 +497,7 @@ document.addEventListener("DOMContentLoaded", () => {
         let indicador = "";
 
         if (perfilActivo) {
-
-            const evaluacion = evaluarReceta(
-                receta,
-                perfilActivo
-            );
+            const evaluacion = evaluarReceta(receta, perfilActivo);
 
             if (evaluacion.razones.length > 0) {
                 indicador = `
@@ -455,6 +507,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 `;
             }
         }
+
+        const caloriasTarjeta =
+            receta.calorias !== null &&
+            receta.calorias !== undefined &&
+            receta.calorias !== ""
+                ? `${receta.calorias} kcal estimadas`
+                : "Información nutricional no disponible";
 
         return `
             <article class="recipe-card">
@@ -488,7 +547,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     <p>⏱ ${receta.tiempo}</p>
 
-                    <p>🔥 ${receta.calorias} kcal estimadas</p>
+                    <p>🔥 ${caloriasTarjeta}</p>
 
                     ${indicador}
 
@@ -521,10 +580,7 @@ document.addEventListener("DOMContentLoaded", () => {
         let filtradas = recetas.filter(receta => {
 
             const nombre = normalizar(receta.nombre);
-
-            const ingredientes = normalizar(
-                obtenerIngredientes(receta)
-            );
+            const ingredientes = normalizar(obtenerIngredientes(receta));
 
             const coincideTexto =
                 nombre.includes(texto) ||
@@ -552,10 +608,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         if (perfilActivo) {
-
             filtradas = filtradas
                 .map(receta => ({
-                    receta: receta,
+                    receta,
                     evaluacion: evaluarReceta(receta, perfilActivo)
                 }))
                 .filter(item => item.evaluacion.compatible)
@@ -566,9 +621,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 .map(item => item.receta);
         }
 
-        recipeGrid.innerHTML = filtradas
-            .map(crearTarjeta)
-            .join("");
+        recipeGrid.innerHTML = filtradas.map(crearTarjeta).join("");
 
         const empty = document.getElementById("emptyMessage");
 
@@ -577,19 +630,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (recipeRecommendationText) {
-
             if (perfilActivo && categoriaNutricional === "Todas") {
-
                 recipeRecommendationText.textContent =
                     `Encontramos ${filtradas.length} recetas compatibles con los criterios disponibles de tu perfil. Las primeras tienen mayor coincidencia con tu objetivo y actividad.`;
 
             } else if (categoriaNutricional !== "Todas") {
-
                 recipeRecommendationText.textContent =
                     `Se muestran ${filtradas.length} recetas de la categoría ${categoriaNutricional}.`;
 
             } else {
-
                 recipeRecommendationText.textContent =
                     "Consulta ingredientes, preparación y valores nutricionales estimados.";
             }
@@ -608,9 +657,7 @@ document.addEventListener("DOMContentLoaded", () => {
             favoritos.includes(receta.id)
         );
 
-        favoritesGrid.innerHTML = lista
-            .map(crearTarjeta)
-            .join("");
+        favoritesGrid.innerHTML = lista.map(crearTarjeta).join("");
 
         if (favoritesEmpty) {
             favoritesEmpty.hidden = lista.length > 0;
@@ -621,7 +668,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // DETALLES DE UNA RECETA
     // ==========================================
 
-    function verDetalle(id) {
+    function verDetalle(id, porciones = 1) {
 
         const receta = recetas.find(
             item => item.id === Number(id)
@@ -629,14 +676,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!receta || !dialog || !dialogContent) return;
 
+        porcionesActuales = Math.min(
+            12,
+            Math.max(1, Number(porciones) || 1)
+        );
+
+        const ingredientes = Array.isArray(receta.ingredientes)
+            ? receta.ingredientes
+            : [];
+
+        const preparacion = Array.isArray(receta.preparacion)
+            ? receta.preparacion
+            : [];
+
+        const calorias = obtenerValorNutricional(
+            receta.calorias, porcionesActuales
+        );
+
+        const proteinas = obtenerValorNutricional(
+            receta.proteinas, porcionesActuales
+        );
+
+        const carbohidratos = obtenerValorNutricional(
+            receta.carbohidratos, porcionesActuales
+        );
+
+        const grasas = obtenerValorNutricional(
+            receta.grasas, porcionesActuales
+        );
+
+        const fibra = obtenerValorNutricional(
+            receta.fibra, porcionesActuales
+        );
+
         let informacionPerfil = "";
 
         if (perfilActivo) {
-
-            const evaluacion = evaluarReceta(
-                receta,
-                perfilActivo
-            );
+            const evaluacion = evaluarReceta(receta, perfilActivo);
 
             informacionPerfil = `
                 <h3>Relación con tu perfil</h3>
@@ -659,6 +735,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             `;
         }
+
+        const nutricionHTML = (nombre, dato, unidad) => `
+            <li>
+                <strong>${nombre}:</strong>
+                ${
+                    dato
+                        ? `${mostrarValor(dato.persona)} ${unidad} por persona · ${mostrarValor(dato.total)} ${unidad} en total`
+                        : "No disponible"
+                }
+            </li>
+        `;
 
         dialogContent.innerHTML = `
 
@@ -683,28 +770,74 @@ document.addEventListener("DOMContentLoaded", () => {
                 Tiempo de preparación: ${receta.tiempo}
             </p>
 
-            <h3>Información nutricional estimada</h3>
+            <hr>
+
+            <h3>👥 Cantidad de personas</h3>
+
+            <label for="servingsSelector">
+                Ajustar ingredientes para:
+            </label>
+
+            <select
+                id="servingsSelector"
+                style="
+                    display:block;
+                    width:100%;
+                    padding:10px;
+                    margin:10px 0 18px;
+                    border-radius:8px;
+                "
+            >
+                ${Array.from({ length: 12 }, (_, i) => i + 1)
+                    .map(numero => `
+                        <option
+                            value="${numero}"
+                            ${numero === porcionesActuales ? "selected" : ""}
+                        >
+                            ${numero} ${numero === 1 ? "persona" : "personas"}
+                        </option>
+                    `).join("")}
+            </select>
+
+            <h3>📊 Información nutricional estimada</h3>
+
+            <p>
+                <strong>Porciones seleccionadas:</strong>
+                ${porcionesActuales}
+            </p>
 
             <ul>
-                <li>Calorías: ${receta.calorias} kcal</li>
-                <li>Proteínas: ${receta.proteinas} g</li>
-                <li>Carbohidratos: ${receta.carbohidratos} g</li>
-                <li>Grasas: ${receta.grasas} g</li>
-                <li>Fibra: ${receta.fibra} g</li>
+                ${nutricionHTML("Calorías", calorias, "kcal")}
+                ${nutricionHTML("Proteínas", proteinas, "g")}
+                ${nutricionHTML("Carbohidratos", carbohidratos, "g")}
+                ${nutricionHTML("Grasas", grasas, "g")}
+                ${nutricionHTML("Fibra", fibra, "g")}
             </ul>
 
-            <h3>Ingredientes</h3>
+            <p>
+                <small>
+                    Los valores por persona corresponden a la estimación
+                    registrada para una porción. Los valores totales
+                    se calculan multiplicando esa estimación por las
+                    porciones seleccionadas.
+                </small>
+            </p>
+
+            <h3>🥗 Ingredientes</h3>
 
             <ul>
-                ${receta.ingredientes.map(
-                    ingrediente => `<li>${ingrediente}</li>`
-                ).join("")}
+                ${ingredientes.map(ingrediente => `
+                    <li>${ajustarIngrediente(
+                        ingrediente,
+                        porcionesActuales
+                    )}</li>
+                `).join("")}
             </ul>
 
-            <h3>Preparación</h3>
+            <h3>👩‍🍳 Preparación</h3>
 
             <ol>
-                ${receta.preparacion.map(
+                ${preparacion.map(
                     paso => `<li>${paso}</li>`
                 ).join("")}
             </ol>
@@ -719,9 +852,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             <p>
                 <small>
-                    Los valores nutricionales son aproximados.
-                    En algunas recetas se utilizan estimaciones.
-                    Verifica ingredientes, porciones y etiquetas.
+                    ${
+                        receta.nutricionVerificada === true
+                            ? "Los valores nutricionales corresponden a los datos registrados para esta receta."
+                            : "Los valores nutricionales son orientativos y no han sido verificados. Cuando no hay datos disponibles, se indica expresamente."
+                    }
+                    Las cantidades nutricionales pueden variar según
+                    los ingredientes, marcas y métodos de preparación.
                     Esta información no sustituye una evaluación profesional.
                 </small>
             </p>
@@ -750,6 +887,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         id = Number(id);
 
+        const porcionesGuardadas = porcionesActuales;
+
         if (favoritos.includes(id)) {
             favoritos = favoritos.filter(x => x !== id);
         } else {
@@ -761,7 +900,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mostrarFavoritos();
 
         if (dialog?.open) {
-            verDetalle(id);
+            verDetalle(id, porcionesGuardadas);
         }
     }
 
@@ -787,9 +926,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (nutricion) {
 
-            categoriaNutricional =
-                nutricion.dataset.nutrition;
-
+            categoriaNutricional = nutricion.dataset.nutrition;
             perfilActivo = null;
 
             document.querySelectorAll(".nutrition-category")
@@ -813,12 +950,36 @@ document.addEventListener("DOMContentLoaded", () => {
             if (categoryFilter) categoryFilter.value = "Todas";
             if (originFilter) originFilter.value = "Todos";
 
-           mostrarRecetas();
+            mostrarRecetas();
 
-document.getElementById("recetas")?.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-});
+            document.getElementById("recetas")?.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+    });
+
+    // ==========================================
+    // CAMBIAR CANTIDAD DE PORCIONES
+    // ==========================================
+
+    dialogContent?.addEventListener("change", e => {
+
+        if (e.target.id === "servingsSelector") {
+
+            const nuevaCantidad = Number(e.target.value);
+
+            const recetaAbierta = dialogContent.querySelector(
+                "[data-favorite]"
+            );
+
+            if (!recetaAbierta) return;
+
+            const idReceta = Number(
+                recetaAbierta.dataset.favorite
+            );
+
+            verDetalle(idReceta, nuevaCantidad);
         }
     });
 
@@ -878,7 +1039,6 @@ document.getElementById("recetas")?.scrollIntoView({
 
         const observaciones = [];
 
-        // OBJETIVO
         switch (perfil.objetivo) {
 
             case "Deportista":
@@ -918,7 +1078,6 @@ document.getElementById("recetas")?.scrollIntoView({
                 break;
         }
 
-        // CONDICIONES DE SALUD
         switch (perfil.condicion) {
 
             case "Diabetes":
@@ -982,7 +1141,6 @@ document.getElementById("recetas")?.scrollIntoView({
                 break;
         }
 
-        // PREFERENCIAS ALIMENTARIAS
         switch (perfil.preferencia) {
 
             case "Vegetariana":
@@ -1019,14 +1177,12 @@ document.getElementById("recetas")?.scrollIntoView({
                 break;
         }
 
-        // EDAD
         if (Number(perfil.edad) < 18) {
             observaciones.push(
                 "Durante la adolescencia el cuerpo continúa creciendo. Evita las dietas restrictivas y busca orientación profesional antes de realizar cambios importantes."
             );
         }
 
-        // ACTIVIDAD FÍSICA
         if (perfil.actividad === "Alta") {
             habitos.push(
                 "Planificar la alimentación y la hidratación de acuerdo con la intensidad del ejercicio."
@@ -1039,13 +1195,11 @@ document.getElementById("recetas")?.scrollIntoView({
             );
         }
 
-        // ELIMINAR ELEMENTOS REPETIDOS
         const listaIncluir = [...new Set(incluir)];
         const listaModerar = [...new Set(moderar)];
         const listaHabitos = [...new Set(habitos)];
         const listaObservaciones = [...new Set(observaciones)];
 
-        // CONSTRUIR HTML
         return `
             <div class="food-guide">
 
@@ -1077,7 +1231,6 @@ document.getElementById("recetas")?.scrollIntoView({
                     listaObservaciones.length
                         ? `
                             <div class="food-observations">
-
                                 <h3>📌 Importante para tu perfil</h3>
 
                                 <ul>
@@ -1085,7 +1238,6 @@ document.getElementById("recetas")?.scrollIntoView({
                                         `<li>${item}</li>`
                                     ).join("")}
                                 </ul>
-
                             </div>
                         `
                         : ""
@@ -1109,9 +1261,11 @@ document.getElementById("recetas")?.scrollIntoView({
 
     function mostrarRecomendacion(perfil) {
 
-        if (!recommendationTitle ||
+        if (
+            !recommendationTitle ||
             !recommendationText ||
-            !recommendationBox) return;
+            !recommendationBox
+        ) return;
 
         const mensajes = {
             General: [
@@ -1163,7 +1317,6 @@ document.getElementById("recetas")?.scrollIntoView({
         }
 
         if (edad >= 18 && peso > 0 && altura > 0) {
-
             const alturaMetros = altura / 100;
             const imc = peso / (alturaMetros * alturaMetros);
 
@@ -1214,7 +1367,6 @@ document.getElementById("recetas")?.scrollIntoView({
 
         recommendationText.textContent = recomendacion;
 
-        // CREAR O ACTUALIZAR LA GUÍA ALIMENTARIA
         let foodGuide = recommendationBox.querySelector("#foodGuide");
 
         if (!foodGuide) {
@@ -1274,7 +1426,7 @@ document.getElementById("recetas")?.scrollIntoView({
         }
 
         const perfil = {
-            edad: edad,
+            edad,
             peso: pesoTexto ? peso : "",
             altura: alturaTexto ? altura : "",
             actividad: document.getElementById("actividad").value,
@@ -1312,19 +1464,18 @@ document.getElementById("recetas")?.scrollIntoView({
         if (categoryFilter) categoryFilter.value = "Todas";
         if (originFilter) originFilter.value = "Todos";
 
-      mostrarRecomendacion(perfil);
-      mostrarRecetas();
+        mostrarRecomendacion(perfil);
+        mostrarRecetas();
 
-      profileMessage.textContent =
-          "¡Tu perfil se guardó correctamente! Tus recomendaciones están listas.";
+        profileMessage.textContent =
+            "¡Tu perfil se guardó correctamente! Tus recomendaciones están listas.";
 
-// Ir directamente a las recomendaciones
-requestAnimationFrame(() => {
-    recommendationBox?.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-    });
-});
+        requestAnimationFrame(() => {
+            recommendationBox?.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        });
     });
 
     // ==========================================
@@ -1354,9 +1505,7 @@ requestAnimationFrame(() => {
         ];
 
         campos.forEach(campo => {
-
-            const elemento =
-                document.getElementById(campo);
+            const elemento = document.getElementById(campo);
 
             if (
                 elemento &&
