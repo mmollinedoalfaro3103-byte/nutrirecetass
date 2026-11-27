@@ -3068,6 +3068,76 @@ const recetas = [
     imagen: "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=700"
 },
 ]
+
+
+// ==========================================
+// DISTRIBUCIÓN DE LAS 126 RECETAS
+// 21 RECETAS POR SECCIÓN NUTRICIONAL
+// ==========================================
+
+const distribucionNutricional = {
+  "General": [
+    27, 47, 51, 53, 56, 60, 71,
+    72, 73, 74, 78, 79, 85, 86,
+    87, 89, 91, 92, 93, 95, 96
+  ],
+
+  "Deportista": [
+    1, 4, 7, 13, 14, 15, 22,
+    24, 25, 29, 36, 37, 38, 40,
+    41, 43, 44, 54, 55, 61, 64
+  ],
+
+  "Diabetes": [
+    2, 3, 9, 12, 16, 17, 26,
+    42, 45, 48, 52, 58, 63, 66,
+    68, 69, 75, 81, 82, 90, 94
+  ],
+
+  "Bajar de peso": [
+    8, 10, 21, 30, 31, 32, 33,
+    34, 46, 49, 50, 62, 65, 67,
+    70, 76, 77, 80, 83, 84, 88
+  ],
+
+  "Subir de peso": [
+    5, 6, 11, 19, 20, 23, 28,
+    35, 39, 97, 98, 99, 100, 101,
+    102, 103, 104, 105, 106, 107, 108
+  ],
+
+  "Especial": [
+    18, 57, 59, 109, 110, 111, 112,
+    113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124,
+    125, 126
+  ]
+};
+
+// Aplicar la distribución sin modificar los demás datos
+Object.entries(distribucionNutricional).forEach(
+  ([seccion, ids]) => {
+    ids.forEach(id => {
+      const receta = recetas.find(r => r.id === id);
+
+      if (receta) {
+        receta.nutricion = seccion;
+      }
+    });
+  }
+);
+
+// Comprobar las cantidades
+console.table(
+  Object.entries(distribucionNutricional).map(
+    ([seccion, ids]) => ({
+      Seccion: seccion,
+      Cantidad: ids.length
+    })
+  )
+);
+
+
 // ==========================================
 // IMÁGENES SEGÚN CATEGORÍA
 // ==========================================
@@ -3908,3 +3978,36 @@ console.table(
     cantidad: recetas.filter(receta => receta.categoria === categoria).length
   }))
 );
+
+
+// ==========================================
+// IMÁGENES CORREGIDAS
+// ==========================================
+
+const imagenesCorregidas = {
+  44: "https://commons.wikimedia.org/wiki/Special:FilePath/Falso_conejo,_plato_tradicional_boliviano.jpg",
+
+  32: "https://cdn.colombia.com/gastronomia/2012/09/19/tojori-1754.jpg",
+
+  20: "https://2.bp.blogspot.com/-T_DKTze3MnA/WKPC0CfZrMI/AAAAAAAASDw/rLafNIBQcZocos87G0uIZLsnngsjE4yQgCLcB/s1600/TORTILLAS%2BDE%2BCHOCLO%2BCON%2BQUESO.jpg",
+
+  53: "https://www.elpais.com.co/resizer/v2/5VGWAYKPHBFQHKUGLEZDXMIMBU.jpg?auth=9cae4ce3544ab42246c7d7408a4c9cd32410168ba9d4c6f11f085551d45a5eef&height=720&quality=75&smart=true&width=1280",
+
+  52: "https://commons.wikimedia.org/wiki/Special:FilePath/Api_morado.jpg",
+
+  68: "https://www.bupasalud.com/sites/default/files/styles/640_x_400/public/articulos/2024-09/fotos/canela-diabetes-1.jpg?itok=xDS3K8Kb",
+
+  77: "https://losimperdonables.com/images/sono.jpg",
+
+  // Duplicados: misma imagen para la misma receta
+  89: "https://2.bp.blogspot.com/-T_DKTze3MnA/WKPC0CfZrMI/AAAAAAAASDw/rLafNIBQcZocos87G0uIZLsnngsjE4yQgCLcB/s1600/TORTILLAS%2BDE%2BCHOCLO%2BCON%2BQUESO.jpg",
+
+  79: "https://commons.wikimedia.org/wiki/Special:FilePath/Api_morado.jpg"
+};
+
+// Aplicar imágenes por ID
+recetas.forEach(receta => {
+  if (imagenesCorregidas[receta.id]) {
+    receta.imagen = imagenesCorregidas[receta.id];
+  }
+});
